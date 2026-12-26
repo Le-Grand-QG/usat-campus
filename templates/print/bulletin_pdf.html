@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Bulletin USAT — {{ etudiant.nom }} {{ etudiant.prenom }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body style="background:#fff; padding:24px;">
+  <div class="no-print" style="text-align:right; margin-bottom:14px;">
+    <button onclick="window.print()" class="btn btn-primary">🖨️ Imprimer / Enregistrer en PDF</button>
+  </div>
+
+  <div style="max-width:850px; margin:auto; border:2px solid #111642; padding:28px; border-radius:8px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0DA63A; padding-bottom:14px; margin-bottom:18px;">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <svg width="64" height="54" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 28 L58 40 L58 92 L12 80 Z" fill="#111642"/>
+          <path d="M108 28 L62 40 L62 92 L108 80 Z" fill="#1e2975"/>
+          <path d="M60 36 C56 16, 68 4, 84 6 C80 22, 70 32, 60 36 Z" fill="#0DA63A"/>
+          <path d="M56 34 C46 22, 38 18, 34 10 C46 10, 54 20, 56 34 Z" fill="#22c55e"/>
+        </svg>
+        <div>
+          <div style="font-size:0.78rem; font-weight:700; color:#111642;">UNIVERSITÉ INTERNATIONALE DES SCIENCES AGRICOLES ET TECHNOLOGIES</div>
+          <div style="font-size:1.7rem; font-weight:900; color:#0DA63A; letter-spacing:1px;">USAT</div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:1.1rem; font-weight:800; color:#111642;">BULLETIN DE NOTES</div>
+        <div style="font-size:0.85rem; color:#475569;">{{ periode }} · Année {{ etudiant.annee }}</div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#f8fafc; padding:12px 16px; border-radius:8px; margin-bottom:18px; font-size:0.9rem;">
+      <div><strong>Étudiant :</strong> {{ etudiant.nom }} {{ etudiant.prenom }}</div>
+      <div><strong>Matricule :</strong> {{ etudiant.matricule }}</div>
+      <div><strong>Classe :</strong> {{ etudiant.nom_classe }} ({{ etudiant.niveau }})</div>
+      <div><strong>Filière :</strong> {{ etudiant.filiere }}</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>Code</th><th>Matière</th><th>Coef.</th><th>Évaluations</th><th>Moyenne /20</th></tr>
+      </thead>
+      <tbody>
+        {% for m in matieres %}
+          <tr>
+            <td>{{ m.code }}</td>
+            <td><strong>{{ m.libelle }}</strong></td>
+            <td>{{ m.coefficient }}</td>
+            <td style="font-size:0.82rem;">
+              {% for n in m.notes %}{{ n.titre }} : <strong>{{ n.valeur }}</strong>{% if not loop.last %} · {% endif %}{% endfor %}
+            </td>
+            <td><strong>{{ "%.2f"|format(m.moyenne) }}</strong></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="text-align:center;">Aucune note enregistrée pour cette période.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-top:20px; text-align:center;">
+      <div style="background:#111642; color:#fff; padding:12px; border-radius:8px;">
+        <div style="font-size:0.75rem;">MOYENNE GÉNÉRALE</div>
+        <div style="font-size:1.4rem; font-weight:800;">{{ "%.2f"|format(bulletin.moyenne_generale if bulletin else 0) }} / 20</div>
+      </div>
+      <div style="background:#0DA63A; color:#fff; padding:12px; border-radius:8px;">
+        <div style="font-size:0.75rem;">RANG</div>
+        <div style="font-size:1.4rem; font-weight:800;">{{ bulletin.rang if bulletin else '-' }} / {{ bulletin.total_etudiants if bulletin else '-' }}</div>
+      </div>
+      <div style="background:#f1f5f9; padding:12px; border-radius:8px;">
+        <div style="font-size:0.75rem; color:#475569;">ASSIDUITÉ</div>
+        <div style="font-size:1.3rem; font-weight:800; color:#111642;">{{ assiduite.taux_assiduite }}%</div>
+      </div>
+      <div style="background:#f1f5f9; padding:12px; border-radius:8px;">
+        <div style="font-size:0.75rem; color:#475569;">ABSENCES NJ</div>
+        <div style="font-size:1.3rem; font-weight:800; color:#dc2626;">{{ assiduite.absences_non_justifiees }}</div>
+      </div>
+    </div>
+
+    <div style="margin-top:18px; padding:12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.9rem;">
+      <strong>Mention :</strong> {{ bulletin.mention if bulletin else '-' }}<br>
+      <strong>Appréciation du conseil :</strong> {{ bulletin.appreciation if bulletin else '-' }}
+    </div>
+
+    <div style="display:flex; justify-content:space-between; margin-top:32px; font-size:0.85rem; color:#475569;">
+      <div>Édité le {{ date_edition }}</div>
+      <div style="text-align:right;"><strong>La Direction Académique USAT</strong><br><br><em>Cachet &amp; Signature</em></div>
+    </div>
+  </div>
+</body>
+</html>
