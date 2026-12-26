@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Étudiants — USAT Campus{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Annuaire des Étudiants ({{ etudiants|length }})</h3>
+    <form method="get" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <input type="text" name="q" value="{{ q }}" placeholder="Nom ou matricule..." style="width:190px;">
+      <select name="id_classe" style="width:170px;">
+        <option value="">Toutes les classes</option>
+        {% for c in classes %}
+          <option value="{{ c.id_classe }}" {% if id_classe_filtre == c.id_classe|string %}selected{% endif %}>{{ c.nom_classe }}</option>
+        {% endfor %}
+      </select>
+      <label style="display:flex; align-items:center; gap:4px; margin:0; width:auto;">
+        <input type="checkbox" name="inactifs" value="1" {% if afficher_inactifs %}checked{% endif %} style="width:auto;"> Désactivés (RG9)
+      </label>
+      <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Photo</th><th>Matricule</th><th>Nom &amp; Prénom</th><th>Classe</th>
+          <th>Parent</th><th>Assiduité</th><th>Abs. NJ</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in etudiants %}
+          <tr style="{% if not e.actif %}opacity:0.55;{% endif %}">
+            <td><img src="{{ e.photo }}" alt="Photo" class="avatar"></td>
+            <td><strong>{{ e.matricule }}</strong></td>
+            <td>
+              {{ e.nom }} {{ e.prenom }}
+              {% if not e.actif %}<span class="badge badge-gris">Désactivé RG9</span>{% endif %}
+              {% if e.alerte_rg6 %}<span class="badge badge-rouge">Alerte RG6</span>{% endif %}
+            </td>
+            <td>{{ e.nom_classe }}</td>
+            <td style="font-size:0.82rem;">{{ e.nom_parent or '-' }}<br><span style="color:#64748b;">{{ e.tel_parent or '' }}</span></td>
+            <td><strong>{{ e.assiduite.taux_assiduite }}%</strong></td>
+            <td>{{ e.assiduite.absences_non_justifiees }}</td>
+            <td style="display:flex; gap:5px; flex-wrap:wrap;">
+              <a href="{{ url_for('admin.imprimer_etat', type_etat='releve_etudiant', id_etudiant=e.id_etudiant) }}"
+                 target="_blank" class="btn btn-outline btn-sm">Relevé PDF</a>
+              {% if user_role != 'Direction' %}
+                {% if e.actif %}
+                  <form method="post" action="{{ url_for('admin.supprimer_etudiant', id_etudiant=e.id_etudiant) }}"
+                        onsubmit="return confirm('Confirmer la suppression / désactivation RG9 de {{ e.prenom }} {{ e.nom }} ?');">
+                    <button type="submit" class="btn btn-danger btn-sm">Supprimer</button>
+                  </form>
+                {% else %}
+                  <form method="post" action="{{ url_for('admin.reactiver_etudiant', id_etudiant=e.id_etudiant) }}">
+                    <button type="submit" class="btn btn-success btn-sm">Réactiver</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if user_role in ['Administrateur', 'Secretariat'] %}
+<div class="grid-2">
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:12px;">Ajouter un étudiant</h3>
+    <form method="post" action="{{ url_for('admin.ajouter_etudiant') }}" enctype="multipart/form-data" class="form-grid">
+      <div><label>Matricule *</label><input type="text" name="matricule" placeholder="E2026-007" required></div>
+      <div><label>Nom *</label><input type="text" name="nom" required></div>
+      <div><label>Prénom *</label><input type="text" name="prenom" required></div>
+      <div><label>Date de naissance</label><input type="date" name="date_naissance"></div>
+      <div><label>Contact étudiant</label><input type="text" name="contact"></div>
+      <div>
+        <label>Classe (RG1) *</label>
+        <select name="id_classe" required>
+          {% for c in classes %}<option value="{{ c.id_classe }}">{{ c.nom_classe }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Parent</label>
+        <select name="id_parent">
+          <option value="">-- Aucun --</option>
+          {% for p in parents %}<option value="{{ p.id_parent }}">{{ p.nom }} {{ p.prenom }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><label>Photo (optionnel)</label><input type="file" name="photo" accept="image/*"></div>
+      <div><button type="submit" class="btn btn-success">Enregistrer</button></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:12px;">Importer une liste CSV</h3>
+    <p style="font-size:0.83rem; color:#64748b;">Colonnes attendues : <code>matricule;nom;prenom;date_naissance;contact</code></p>
+    <form method="post" action="{{ url_for('admin.import_csv_etudiants') }}" enctype="multipart/form-data" class="form-grid">
+      <div>
+        <label>Classe cible</label>
+        <select name="id_classe" required>
+          {% for c in classes %}<option value="{{ c.id_classe }}">{{ c.nom_classe }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><label>Fichier CSV</label><input type="file" name="fichier_csv" accept=".csv" required></div>
+      <div><button type="submit" class="btn btn-primary">Importer CSV</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
