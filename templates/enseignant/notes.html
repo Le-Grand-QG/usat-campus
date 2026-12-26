@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Saisie des Notes — Enseignant USAT{% endblock %}
+{% block content %}
+<div class="admin-nav">
+  <div class="nav-tabs">
+    <a href="{{ url_for('enseignant.appel') }}" class="nav-tab">Faire l'appel</a>
+    <a href="{{ url_for('enseignant.notes') }}" class="nav-tab active">Saisie des Notes /20</a>
+  </div>
+</div>
+
+<div class="card">
+  <h3 class="card-title" style="margin-bottom:12px;">Créer une nouvelle évaluation</h3>
+  <form method="post" action="{{ url_for('enseignant.creer_evaluation') }}" class="form-grid">
+    <div>
+      <label>Classe</label>
+      <select name="id_classe" required>{% for c in classes %}<option value="{{ c.id_classe }}">{{ c.nom_classe }}</option>{% endfor %}</select>
+    </div>
+    <div>
+      <label>Matière</label>
+      <select name="id_matiere" required>{% for m in matieres %}<option value="{{ m.id_matiere }}">{{ m.libelle_matiere }}</option>{% endfor %}</select>
+    </div>
+    <div><label>Titre *</label><input type="text" name="titre" placeholder="Ex: Examen Final" required></div>
+    <div>
+      <label>Type</label>
+      <select name="type_eval"><option>Devoir</option><option>TP</option><option>Examen</option></select>
+    </div>
+    <div><label>Coef.</label><input type="number" step="0.5" min="0.5" name="coefficient" value="1.0"></div>
+    <div><label>Date</label><input type="date" name="date_eval" value="{{ aujourd_hui }}"></div>
+    <div>
+      <label>Période</label>
+      <select name="periode"><option>Semestre 1</option><option>Semestre 2</option></select>
+    </div>
+    <div><button type="submit" class="btn btn-primary">Créer</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Saisir les notes (/20)</h3>
+    <form method="get">
+      <select name="id_evaluation" onchange="this.form.submit()" style="min-width:300px;">
+        {% for ev in evaluations %}
+          <option value="{{ ev.id_evaluation }}" {% if eval_active and ev.id_evaluation == eval_active.id_evaluation %}selected{% endif %}>
+            {{ ev.nom_classe }} · {{ ev.libelle_matiere }} — {{ ev.titre }} ({{ ev.periode }})
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  {% if eval_active %}
+    <form method="post" action="{{ url_for('enseignant.enregistrer_notes', id_evaluation=eval_active.id_evaluation) }}">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Matricule</th><th>Nom &amp; Prénom</th><th>Note /20</th><th>Appréciation</th></tr></thead>
+          <tbody>
+            {% for e in etudiants %}
+              {% set n = notes_map.get(e.id_etudiant) %}
+              <tr>
+                <td><strong>{{ e.matricule }}</strong></td>
+                <td>{{ e.nom }} {{ e.prenom }}</td>
+                <td><input type="number" step="0.25" min="0" max="20" name="note_{{ e.id_etudiant }}" value="{{ n.valeur if n else '' }}" style="width:100px;"></td>
+                <td><input type="text" name="obs_{{ e.id_etudiant }}" value="{{ n.observation if n else '' }}" placeholder="Observation..."></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:14px; text-align:right;">
+        <button type="submit" class="btn btn-success">Enregistrer les notes</button>
+      </div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
