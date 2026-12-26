@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Séances — USAT Campus{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+{% if user_role in ['Administrateur', 'Secretariat'] %}
+<div class="card">
+  <h3 class="card-title" style="margin-bottom:12px;">Planifier une séance (contrôle anti-conflit RG12)</h3>
+  <form method="post" action="{{ url_for('admin.ajouter_seance') }}" class="form-grid">
+    <div>
+      <label>Classe</label>
+      <select name="id_classe" required>
+        {% for c in classes %}<option value="{{ c.id_classe }}">{{ c.nom_classe }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>Matière</label>
+      <select name="id_matiere" required>
+        {% for m in matieres %}<option value="{{ m.id_matiere }}">{{ m.libelle_matiere }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>Enseignant</label>
+      <select name="id_enseignant" required>
+        {% for p in enseignants %}<option value="{{ p.id_enseignant }}">{{ p.nom }} {{ p.prenom }}</option>{% endfor %}
+      </select>
+    </div>
+    <div><label>Date</label><input type="date" name="date_seance" required></div>
+    <div><label>Début</label><input type="time" name="heure_debut" value="08:00" required></div>
+    <div><label>Fin</label><input type="time" name="heure_fin" value="10:00" required></div>
+    <div><label>Salle</label><input type="text" name="salle" value="Salle USAT 1"></div>
+    <div><button type="submit" class="btn btn-success">Planifier</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3 class="card-title" style="margin-bottom:12px;">Liste des Séances</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date</th><th>Horaire</th><th>Classe</th><th>Matière</th><th>Enseignant</th><th>Salle</th><th>Statut</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for s in seances %}
+          <tr>
+            <td>{{ s.date_seance }}</td>
+            <td>{{ s.heure_debut }} - {{ s.heure_fin }}</td>
+            <td><strong>{{ s.nom_classe }}</strong></td>
+            <td>{{ s.libelle_matiere }}</td>
+            <td>{{ s.nom_prof }}</td>
+            <td>{{ s.salle }}</td>
+            <td>
+              {% if s.statut == 'Validee' %}<span class="badge badge-vert">Validée (Verrouillée)</span>
+              {% elif s.statut == 'Annulee' %}<span class="badge badge-gris">Annulée (RG11)</span>
+              {% else %}<span class="badge badge-bleu">Planifiée</span>{% endif %}
+            </td>
+            <td style="display:flex; gap:6px;">
+              {% if s.statut == 'Planifiee' and user_role in ['Administrateur', 'Secretariat'] %}
+                <form method="post" action="{{ url_for('admin.annuler_seance', id_seance=s.id_seance) }}">
+                  <button type="submit" class="btn btn-warning btn-sm">Annuler RG11</button>
+                </form>
+              {% elif s.statut == 'Validee' and user_role == 'Administrateur' %}
+                <form method="post" action="{{ url_for('admin.rouvrir_seance', id_seance=s.id_seance) }}">
+                  <button type="submit" class="btn btn-outline btn-sm">Rouvrir (RG8)</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
