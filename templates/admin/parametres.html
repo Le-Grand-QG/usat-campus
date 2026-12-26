@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Paramètres &amp; Journal — USAT Campus{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div class="grid-2">
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:12px;">Seuils Métiers (RG4, RG6, RG10)</h3>
+    <form method="post" class="form-grid">
+      <div>
+        <label>Seuil retard (minutes) — RG4</label>
+        <input type="number" name="seuil_retard" min="1" value="{{ params.seuil_retard.valeur }}">
+      </div>
+      <div>
+        <label>Seuil alerte mensuelle — RG6</label>
+        <input type="number" name="seuil_alerte" min="1" value="{{ params.seuil_alerte.valeur }}">
+      </div>
+      <div>
+        <label>Délai justificatif (jours) — RG10</label>
+        <input type="number" name="delai_justificatif" min="1" value="{{ params.delai_justificatif.valeur }}">
+      </div>
+      {% if user_role == 'Administrateur' %}
+        <div><button type="submit" class="btn btn-primary">Enregistrer les seuils</button></div>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:12px;">Comptes Utilisateurs</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Identifiant</th><th>Nom</th><th>Rôle</th></tr></thead>
+        <tbody>
+          {% for u in utilisateurs %}
+            <tr>
+              <td><code>{{ u.identifiant }}</code></td>
+              <td>{{ u.nom_complet }}</td>
+              <td><span class="badge badge-bleu">{{ u.role }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3 class="card-title" style="margin-bottom:12px;">Journal d'Audit (Traçabilité)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date &amp; Heure</th><th>Utilisateur</th><th>Action</th><th>Cible</th><th>Détails</th></tr></thead>
+      <tbody>
+        {% for j in journal %}
+          <tr>
+            <td style="font-size:0.82rem;">{{ j.date_heure }}</td>
+            <td>{{ j.utilisateur_nom }}</td>
+            <td><span class="badge badge-gris">{{ j.action }}</span></td>
+            <td>{{ j.cible }}</td>
+            <td style="font-size:0.83rem; color:#475569;">{{ j.details }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
