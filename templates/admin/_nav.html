@@ -1,0 +1,17 @@
+<div class="admin-nav no-print">
+  <div class="nav-tabs">
+    <a href="{{ url_for('admin.dashboard') }}" class="nav-tab {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">Tableau de bord</a>
+    <a href="{{ url_for('admin.etudiants') }}" class="nav-tab {% if request.endpoint == 'admin.etudiants' %}active{% endif %}">Étudiants</a>
+    <a href="{{ url_for('admin.seances') }}" class="nav-tab {% if request.endpoint == 'admin.seances' %}active{% endif %}">Séances</a>
+    <a href="{{ url_for('admin.justificatifs') }}" class="nav-tab {% if request.endpoint == 'admin.justificatifs' %}active{% endif %}">Justificatifs</a>
+    <a href="{{ url_for('admin.bulletins') }}" class="nav-tab {% if request.endpoint == 'admin.bulletins' %}active{% endif %}">Notes &amp; Bulletins</a>
+    <a href="{{ url_for('admin.parametres') }}" class="nav-tab {% if request.endpoint == 'admin.parametres' %}active{% endif %}">Paramètres &amp; Journal</a>
+  </div>
+
+  <div class="role-switcher">
+    <span>Vue :</span>
+    <a href="{{ url_for('auth.basculer_simulateur', profil='admin') }}" class="role-pill {% if user_role == 'Administrateur' %}active{% endif %}">Admin</a>
+    <a href="{{ url_for('auth.basculer_simulateur', profil='secretariat') }}" class="role-pill {% if user_role == 'Secretariat' %}active{% endif %}">Secrétariat</a>
+    <a href="{{ url_for('auth.basculer_simulateur', profil='direction') }}" class="role-pill {% if user_role == 'Direction' %}active{% endif %}">Direction (Lecture)</a>
+  </div>
+</div>
