@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ titre }} — USAT</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body style="background:#fff; padding:24px;">
+  <div class="no-print" style="text-align:right; margin-bottom:14px;">
+    <button onclick="window.print()" class="btn btn-primary">🖨️ Imprimer / Enregistrer en PDF</button>
+  </div>
+
+  <div style="max-width:900px; margin:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #111642; padding-bottom:10px; margin-bottom:16px;">
+      <div>
+        <div style="font-size:1.25rem; font-weight:900; color:#111642;">USAT — État Officiel</div>
+        <div style="font-size:0.95rem; font-weight:700; color:#0DA63A;">{{ titre }}</div>
+      </div>
+      <div style="font-size:0.82rem; color:#64748b;">Édité le {{ date_edition }}</div>
+    </div>
+
+    {% if type_etat == 'liste_vierge' %}
+      <p style="font-size:0.88rem;">Date : ____/____/2026 &nbsp;&nbsp; Matière : ______________________ &nbsp;&nbsp; Enseignant : ______________________</p>
+      <table>
+        <thead><tr><th>Matricule</th><th>Nom &amp; Prénom</th><th>Présent</th><th>Absent</th><th>Retard (min)</th><th>Observation</th></tr></thead>
+        <tbody>
+          {% for e in etudiants %}
+            <tr>
+              <td>{{ e.matricule }}</td><td><strong>{{ e.nom }} {{ e.prenom }}</strong></td>
+              <td>[ &nbsp; ]</td><td>[ &nbsp; ]</td><td>_______</td><td></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+    {% elif type_etat == 'alertes_rg6' %}
+      <table>
+        <thead><tr><th>Matricule</th><th>Nom &amp; Prénom</th><th>Classe</th><th>Absences NJ ce mois</th><th>Seuil RG6</th></tr></thead>
+        <tbody>
+          {% for a in alertes %}
+            <tr>
+              <td>{{ a.matricule }}</td><td><strong>{{ a.nom }} {{ a.prenom }}</strong></td>
+              <td>{{ a.nom_classe }}</td><td><strong>{{ a.absences_nj_mois }}</strong></td><td>{{ seuil }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" style="text-align:center;">Aucun étudiant au-dessus du seuil RG6.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+    {% elif type_etat == 'releve_etudiant' %}
+      <div style="background:#f8fafc; padding:12px; border-radius:8px; margin-bottom:14px; font-size:0.9rem;">
+        <strong>Classe :</strong> {{ etudiant.nom_classe }} ·
+        <strong>Taux d'assiduité :</strong> {{ assiduite.taux_assiduite }}% ·
+        <strong>Absences totales :</strong> {{ assiduite.absences_totales }}
+        (Justifiées : {{ assiduite.absences_justifiees }} | Non justifiées : {{ assiduite.absences_non_justifiees }}) ·
+        <strong>Heures perdues :</strong> {{ assiduite.heures_perdues }}h
+      </div>
+      <table>
+        <thead><tr><th>Date</th><th>Horaire</th><th>Matière</th><th>Statut</th><th>Retard</th><th>Justificatif</th></tr></thead>
+        <tbody>
+          {% for h in historique %}
+            <tr>
+              <td>{{ h.date_seance }}</td><td>{{ h.heure_debut }} - {{ h.heure_fin }}</td>
+              <td>{{ h.libelle_matiere }}</td>
+              <td>{{ h.statut }}{% if h.compte_absent_rg4 %} (Compté Absent RG4){% endif %}</td>
+              <td>{{ h.minutes_retard }} min</td><td>{{ h.statut_justif }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" style="text-align:center;">Aucune séance enregistrée.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+</body>
+</html>
