@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Notes &amp; Bulletins — USAT Campus{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Classement &amp; Publication des Bulletins</h3>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <form method="get" style="display:flex; gap:8px; align-items:center;">
+        <select name="id_classe" onchange="this.form.submit()" style="width:180px;">
+          {% for c in classes %}
+            <option value="{{ c.id_classe }}" {% if id_classe_sel == c.id_classe %}selected{% endif %}>{{ c.nom_classe }}</option>
+          {% endfor %}
+        </select>
+        <select name="periode" onchange="this.form.submit()" style="width:140px;">
+          <option value="Semestre 1" {% if periode == 'Semestre 1' %}selected{% endif %}>Semestre 1</option>
+          <option value="Semestre 2" {% if periode == 'Semestre 2' %}selected{% endif %}>Semestre 2</option>
+        </select>
+      </form>
+
+      {% if id_classe_sel and user_role in ['Administrateur', 'Secretariat'] %}
+        <form method="post" action="{{ url_for('admin.publier_bulletins') }}">
+          <input type="hidden" name="id_classe" value="{{ id_classe_sel }}">
+          <input type="hidden" name="periode" value="{{ periode }}">
+          <button type="submit" class="btn btn-success">Publier les bulletins</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Rang</th><th>Matricule</th><th>Étudiant</th><th>Moyenne /20</th>
+          <th>Mention</th><th>Assiduité</th><th>Abs. NJ</th><th>Statut</th><th>PDF</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in classement %}
+          {% set bul = bulletins_existants.get(item.etudiant.id_etudiant) %}
+          <tr>
+            <td><strong>{{ item.rang }}e</strong></td>
+            <td>{{ item.etudiant.matricule }}</td>
+            <td><strong>{{ item.etudiant.nom }} {{ item.etudiant.prenom }}</strong></td>
+            <td><strong style="color:#111642;">{{ "%.2f"|format(item.moyenne_generale) }}</strong></td>
+            <td><span class="badge badge-bleu">{{ item.mention }}</span></td>
+            <td>{{ item.taux_assiduite }}%</td>
+            <td>{{ item.absences_nj }}</td>
+            <td>
+              {% if bul and bul.publie %}
+                <span class="badge badge-vert">Publié</span>
+              {% else %}
+                <span class="badge badge-gris">Brouillon</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="{{ url_for('admin.imprimer_bulletin', id_etudiant=item.etudiant.id_etudiant, periode=periode) }}"
+                 target="_blank" class="btn btn-outline btn-sm">Voir / Imprimer Bulletin</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
