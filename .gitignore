@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+ecole.db
+static/uploads/*
+!static/uploads/.gitkeep
+.vscode/
