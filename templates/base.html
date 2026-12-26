@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}USAT Campus — Gestion des Présences{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <header class="topbar no-print">
+    <a href="{{ url_for('auth.index') }}" class="brand">
+      <!-- Logo SVG USAT (Livre bleu nuit + feuilles vertes) -->
+      <svg width="42" height="36" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 28 L58 40 L58 92 L12 80 Z" fill="#0b0f30" stroke="#ffffff" stroke-width="2"/>
+        <path d="M108 28 L62 40 L62 92 L108 80 Z" fill="#1b236b" stroke="#ffffff" stroke-width="2"/>
+        <path d="M60 36 C56 16, 68 4, 84 6 C80 22, 70 32, 60 36 Z" fill="#0DA63A"/>
+        <path d="M56 34 C46 22, 38 18, 34 10 C46 10, 54 20, 56 34 Z" fill="#22c55e"/>
+      </svg>
+      <div>
+        <span class="brand-title">USAT CAMPUS</span>
+        <span class="brand-sub">Sciences Agricoles &amp; Technologies · {{ user_nom }} ({{ user_role or 'Invité' }})</span>
+      </div>
+    </a>
+
+    <nav class="sim-bar">
+      <a href="{{ url_for('auth.basculer_simulateur', profil='admin') }}"
+         class="sim-btn {% if user_role in ['Administrateur', 'Secretariat', 'Direction'] %}active{% endif %}">
+        Administration
+      </a>
+      <a href="{{ url_for('auth.basculer_simulateur', profil='enseignant') }}"
+         class="sim-btn {% if user_role == 'Enseignant' %}active{% endif %}">
+        Enseignant
+      </a>
+      <a href="{{ url_for('auth.basculer_simulateur', profil='parent') }}"
+         class="sim-btn {% if user_role == 'Parent' %}active{% endif %}">
+        Smartphone Parent
+        {% if nb_notifs_parent > 0 %}
+          <span class="badge-notif">{{ nb_notifs_parent }}</span>
+        {% endif %}
+      </a>
+      <a href="{{ url_for('auth.connexion_reelle') }}" class="sim-btn outline">Connexion réelle</a>
+      <a href="{{ url_for('auth.reset_demo') }}" class="sim-btn outline"
+         onclick="return confirm('Réinitialiser la base de démonstration à l\'état propre ?');">
+        ↻ Réinitialiser
+      </a>
+      {% if not mode_simulateur and user_role %}
+        <a href="{{ url_for('auth.logout') }}" class="sim-btn outline">Déconnexion</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+          <div class="flash flash-{{ cat }} no-print">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
