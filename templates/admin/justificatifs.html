@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Justificatifs — USAT Campus{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Validation des Justificatifs (RG5 &amp; délai RG10 = {{ delai_rg10 }} jours)</h3>
+  </div>
+  {% if justificatifs %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Étudiant</th><th>Séance manquée</th><th>Motif &amp; Pièce</th>
+            <th>Dépôt / Délai</th><th>Statut</th><th>Décision Secrétariat</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for j in justificatifs %}
+            <tr>
+              <td><strong>{{ j.nom }} {{ j.prenom }}</strong><br><span style="font-size:0.78rem; color:#64748b;">{{ j.matricule }} · {{ j.nom_classe }}</span></td>
+              <td>{{ j.date_seance }} ({{ j.heure_debut }})<br><span style="font-size:0.8rem; color:#64748b;">{{ j.libelle_matiere }} · {{ j.statut_presence }}</span></td>
+              <td>
+                {{ j.motif }}
+                {% if j.document %}
+                  <br><a href="{{ j.document }}" target="_blank" style="font-size:0.8rem; color:#0DA63A; font-weight:600;">📎 Voir justificatif</a>
+                {% endif %}
+              </td>
+              <td>
+                <span style="font-size:0.82rem;">{{ j.date_depot }}</span>
+                {% if j.hors_delai_rg10 %}<br><span class="badge badge-orange">Hors délai RG10</span>{% endif %}
+              </td>
+              <td>
+                {% if j.statut_validation == 'Valide' %}<span class="badge badge-vert">Validé (RG5)</span>
+                {% elif j.statut_validation == 'Refuse' %}<span class="badge badge-rouge">Refusé</span>
+                {% else %}<span class="badge badge-orange">En attente</span>{% endif %}
+              </td>
+              <td>
+                {% if j.statut_validation == 'En attente' and user_role in ['Administrateur', 'Secretariat'] %}
+                  <form method="post" action="{{ url_for('admin.decider_justificatif', id_justificatif=j.id_justificatif) }}" style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <input type="text" name="commentaire_admin" placeholder="Note..." style="width:110px; padding:4px 7px;">
+                    <button type="submit" name="decision" value="Valide" class="btn btn-success btn-sm">Valider</button>
+                    <button type="submit" name="decision" value="Refuse" class="btn btn-danger btn-sm">Refuser</button>
+                  </form>
+                {% else %}
+                  <span style="font-size:0.8rem; color:#64748b;">{{ j.nom_validateur or '-' }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="color:#64748b;">Aucun justificatif déposé pour le moment.</p>
+  {% endif %}
+</div>
+{% endblock %}
