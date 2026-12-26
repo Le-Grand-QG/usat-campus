@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord — USAT Campus{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div class="kpi-grid">
+  <div class="kpi-card kpi-bleu">
+    <div class="kpi-label">Étudiants Actifs</div>
+    <div class="kpi-value">{{ nb_etudiants }}</div>
+    <div class="kpi-sub">Année académique 2026-2027</div>
+  </div>
+  <div class="kpi-card kpi-vert">
+    <div class="kpi-label">Taux d'Assiduité Global</div>
+    <div class="kpi-value">{{ taux_global }}%</div>
+    <div class="kpi-sub">Hors séances annulées (RG11)</div>
+  </div>
+  <div class="kpi-card kpi-bleu">
+    <div class="kpi-label">Séances Validées</div>
+    <div class="kpi-value">{{ nb_seances_validees }} / {{ nb_seances_total }}</div>
+    <div class="kpi-sub">{{ nb_justif_attente }} justificatif(s) en attente</div>
+  </div>
+  <div class="kpi-card kpi-vert">
+    <div class="kpi-label">Alertes Critiques RG6</div>
+    <div class="kpi-value">{{ alertes_rg6|length }}</div>
+    <div class="kpi-sub">Seuil : ≥ {{ seuil_alerte }} absences NJ/mois</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Assiduité par Classe</h3>
+      <div style="display:flex; gap:6px;">
+        <a href="{{ url_for('admin.imprimer_etat', type_etat='liste_vierge') }}" target="_blank" class="btn btn-outline btn-sm">Liste vierge PDF</a>
+        <a href="{{ url_for('admin.export_presences_csv') }}" class="btn btn-outline btn-sm">Export CSV</a>
+      </div>
+    </div>
+    {% for c in stats_classes %}
+      <div style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.88rem; margin-bottom:4px;">
+          <strong>{{ c.nom_classe }} <span style="color:#64748b; font-weight:400;">({{ c.effectif }} étudiants)</span></strong>
+          <span><strong>{{ c.taux_assiduite }}%</strong> · {{ c.total_absences }} abs.</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: {{ c.taux_assiduite }}%;"></div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Étudiants au-dessus du seuil RG6</h3>
+      <a href="{{ url_for('admin.imprimer_etat', type_etat='alertes_rg6') }}" target="_blank" class="btn btn-outline btn-sm">Imprimer Alertes RG6</a>
+    </div>
+    {% if alertes_rg6 %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Matricule</th><th>Étudiant</th><th>Classe</th><th>Abs. NJ</th></tr></thead>
+          <tbody>
+            {% for a in alertes_rg6 %}
+              <tr>
+                <td>{{ a.matricule }}</td>
+                <td><strong>{{ a.nom }} {{ a.prenom }}</strong></td>
+                <td>{{ a.nom_classe }}</td>
+                <td><span class="badge badge-rouge">{{ a.absences_nj_mois }} / {{ a.seuil_rg6 }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color:#0DA63A; font-weight:600;">Aucun étudiant en dépassement de seuil RG6 ce mois-ci.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Séances récentes et planifiées</h3>
+    <a href="{{ url_for('admin.seances') }}" class="btn btn-primary btn-sm">Gérer les séances</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date</th><th>Horaire</th><th>Classe</th><th>Matière</th><th>Enseignant</th><th>Statut</th></tr></thead>
+      <tbody>
+        {% for s in seances_recentes %}
+          <tr>
+            <td>{{ s.date_seance }}</td>
+            <td>{{ s.heure_debut }} - {{ s.heure_fin }}</td>
+            <td><strong>{{ s.nom_classe }}</strong></td>
+            <td>{{ s.libelle_matiere }}</td>
+            <td>{{ s.nom_prof }}</td>
+            <td>
+              {% if s.statut == 'Validee' %}<span class="badge badge-vert">Validée (RG8)</span>
+              {% elif s.statut == 'Annulee' %}<span class="badge badge-gris">Annulée (RG11)</span>
+              {% else %}<span class="badge badge-bleu">Planifiée</span>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
