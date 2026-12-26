@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Smartphone Parent — USAT Campus{% endblock %}
+{% block content %}
+<div class="phone-wrapper">
+  <div class="phone-frame">
+    <div class="phone-notch">
+      <span>09:41 · USAT Mobile</span>
+      <span>📶 4G 🔋 94%</span>
+    </div>
+
+    <div class="phone-header">
+      <div style="font-size:0.78rem; opacity:0.85;">Espace Famille USAT</div>
+      <div style="font-size:1.05rem; font-weight:800;">{{ parent.prenom }} {{ parent.nom }}</div>
+      <div style="font-size:0.75rem; opacity:0.9;">
+        {% for enf in enfants %}
+          {{ enf.prenom }} {{ enf.nom }} ({{ enf.nom_classe }}) — <strong>{{ enf.assiduite.taux_assiduite }}%</strong> assiduité
+          {% if enf.en_alerte_rg6 %}<span class="badge badge-rouge">RG6 : {{ enf.nb_nj_mois }} abs.</span>{% endif %}
+          <br>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="phone-body">
+      {% if onglet == 'alertes' %}
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="color:#111642;">Notifications ({{ nb_non_lues }} non lues)</strong>
+          {% if nb_non_lues > 0 %}
+            <form method="post" action="{{ url_for('parent.marquer_notifications_lues') }}">
+              <button type="submit" class="btn btn-outline btn-sm">Tout lire</button>
+            </form>
+          {% endif %}
+        </div>
+        {% for n in notifications %}
+          <div class="notif-item {% if n.type_notif == 'ALERTE_RG6' %}critique{% endif %}">
+            <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#64748b;">
+              <span>{{ n.canal }}</span><span>{{ n.date_creation[:16] }}</span>
+            </div>
+            <div style="font-weight:700; color:{% if n.type_notif == 'ALERTE_RG6' %}#dc2626{% else %}#111642{% endif %}; margin:3px 0;">
+              {{ n.titre }}
+            </div>
+            <div style="font-size:0.82rem;">{{ n.message }}</div>
+          </div>
+        {% else %}
+          <p style="text-align:center; color:#64748b; margin-top:40px;">Aucune notification pour le moment.</p>
+        {% endfor %}
+
+      {% elif onglet == 'assiduite' %}
+        <strong style="color:#111642; display:block; margin-bottom:10px;">Absences &amp; Justificatifs (RG5 / RG10)</strong>
+        {% for a in absences %}
+          <div class="notif-item">
+            <div style="font-weight:700; font-size:0.85rem;">{{ a.etudiant_nom }} — {{ a.libelle_matiere }}</div>
+            <div style="font-size:0.78rem; color:#64748b; margin-bottom:6px;">
+              {{ a.date_seance }} ({{ a.heure_debut }}) ·
+              {% if a.statut == 'Retard' %}Retard {{ a.minutes_retard }} min (RG4){% else %}Absent{% endif %}
+            </div>
+            {% if a.id_justificatif %}
+              {% if a.statut_validation == 'Valide' %}<span class="badge badge-vert">Justifié (RG5)</span>
+              {% elif a.statut_validation == 'Refuse' %}<span class="badge badge-rouge">Refusé</span>
+              {% else %}<span class="badge badge-orange">En attente secrétariat</span>{% endif %}
+            {% else %}
+              <form method="post" action="{{ url_for('parent.deposer_justificatif') }}" enctype="multipart/form-data" style="display:flex; flex-direction:column; gap:6px;">
+                <input type="hidden" name="id_presence" value="{{ a.id_presence }}">
+                <input type="text" name="motif" placeholder="Motif (ex: Certificat médical)..." required>
+                <input type="file" name="document" accept=".pdf,.png,.jpg,.jpeg" style="font-size:0.75rem;">
+                <button type="submit" class="btn btn-success btn-sm">Envoyer justificatif</button>
+              </form>
+            {% endif %}
+          </div>
+        {% else %}
+          <p style="text-align:center; color:#0DA63A; font-weight:600;">Aucune absence enregistrée.</p>
+        {% endfor %}
+
+      {% elif onglet == 'bulletins' %}
+        <strong style="color:#111642; display:block; margin-bottom:10px;">Bulletins publiés</strong>
+        {% for b in bulletins %}
+          <div class="notif-item" style="border-left-color:#0DA63A;">
+            <div style="font-weight:700;">{{ b.prenom }} {{ b.nom }} — {{ b.periode }}</div>
+            <div style="font-size:0.82rem; margin:4px 0;">
+              Moyenne : <strong>{{ "%.2f"|format(b.moyenne_generale) }}/20</strong> · Rang : <strong>{{ b.rang }}/{{ b.total_etudiants }}</strong><br>
+              Mention : <span class="badge badge-vert">{{ b.mention }}</span>
+            </div>
+            <a href="{{ url_for('admin.imprimer_bulletin', id_etudiant=b.id_etudiant, periode=b.periode) }}"
+               target="_blank" class="btn btn-primary btn-sm" style="margin-top:4px;">Voir / Imprimer Bulletin</a>
+          </div>
+        {% else %}
+          <p style="text-align:center; color:#64748b; margin-top:40px;">Aucun bulletin publié par l'administration pour l'instant.</p>
+        {% endfor %}
+
+      {% elif onglet == 'preferences' %}
+        <strong style="color:#111642; display:block; margin-bottom:10px;">Préférences de notifications</strong>
+        <form method="post" action="{{ url_for('parent.sauvegarder_preferences') }}" style="display:flex; flex-direction:column; gap:10px;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.88rem; color:#1e293b;">
+            <input type="checkbox" name="alerte_absence_sms" {% if pref.alerte_absence_sms %}checked{% endif %} style="width:auto;"> Alertes d'absence par SMS
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.88rem; color:#1e293b;">
+            <input type="checkbox" name="alerte_absence_email" {% if pref.alerte_absence_email %}checked{% endif %} style="width:auto;"> Alertes d'absence par Email
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.88rem; color:#1e293b;">
+            <input type="checkbox" name="alerte_rg6_push" {% if pref.alerte_rg6_push %}checked{% endif %} style="width:auto;"> Alerte critique seuil RG6
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.88rem; color:#1e293b;">
+            <input type="checkbox" name="publication_bulletin" {% if pref.publication_bulletin %}checked{% endif %} style="width:auto;"> Notification publication bulletin
+          </label>
+          <button type="submit" class="btn btn-success">Enregistrer</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <div class="phone-tabs">
+      <a href="{{ url_for('parent.smartphone', onglet='alertes') }}" class="phone-tab {% if onglet == 'alertes' %}active{% endif %}">🔔 Alertes</a>
+      <a href="{{ url_for('parent.smartphone', onglet='assiduite') }}" class="phone-tab {% if onglet == 'assiduite' %}active{% endif %}">📅 Assiduité</a>
+      <a href="{{ url_for('parent.smartphone', onglet='bulletins') }}" class="phone-tab {% if onglet == 'bulletins' %}active{% endif %}">📄 Bulletins</a>
+      <a href="{{ url_for('parent.smartphone', onglet='preferences') }}" class="phone-tab {% if onglet == 'preferences' %}active{% endif %}">⚙️ Préfs</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
