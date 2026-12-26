@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Appel Rapide — Enseignant USAT{% endblock %}
+{% block content %}
+<div class="admin-nav">
+  <div class="nav-tabs">
+    <a href="{{ url_for('enseignant.appel') }}" class="nav-tab active">Faire l'appel</a>
+    <a href="{{ url_for('enseignant.notes') }}" class="nav-tab">Saisie des Notes /20</a>
+  </div>
+  <div style="font-size:0.85rem; color:#64748b;">Seuil retard RG4 : <strong>&gt; {{ seuil_retard }} min</strong> = compté absent</div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Séances disponibles (RG7 : vos propres séances uniquement)</h3>
+    <form method="get" style="display:flex; gap:8px; align-items:center;">
+      <select name="id_seance" onchange="this.form.submit()" style="min-width:340px;">
+        {% for s in seances %}
+          <option value="{{ s.id_seance }}" {% if seance_active and s.id_seance == seance_active.id_seance %}selected{% endif %}>
+            {{ s.date_seance }} ({{ s.heure_debut }}-{{ s.heure_fin }}) — {{ s.nom_classe }} · {{ s.libelle_matiere }} [{{ s.statut }}]
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  {% if seance_active %}
+    <div style="display:flex; gap:16px; flex-wrap:wrap; background:#f8fafc; padding:12px; border-radius:10px; margin-bottom:14px; font-size:0.9rem;">
+      <div><strong>Classe :</strong> {{ seance_active.nom_classe }}</div>
+      <div><strong>Matière :</strong> {{ seance_active.libelle_matiere }}</div>
+      <div><strong>Date :</strong> {{ seance_active.date_seance }}</div>
+      <div><strong>Horaire :</strong> {{ seance_active.heure_debut }} - {{ seance_active.heure_fin }}</div>
+      <div>
+        <strong>État :</strong>
+        {% if seance_active.statut == 'Validee' %}<span class="badge badge-vert">Verrouillée (RG8)</span>
+        {% else %}<span class="badge badge-bleu">Ouverte à l'appel</span>{% endif %}
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('enseignant.valider_appel', id_seance=seance_active.id_seance) }}">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Photo</th><th>Matricule</th><th>Nom &amp; Prénom</th>
+              <th>Présent</th><th>Absent</th><th>Retard</th><th>Min. &amp; Alerte RG4</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in etudiants %}
+              {% set p = presences_map.get(e.id_etudiant) %}
+              {% set st = p.statut if p else 'Présent' %}
+              {% set min_val = p.minutes_retard if p else 0 %}
+              <tr class="ligne-appel" data-eid="{{ e.id_etudiant }}">
+                <td><img src="{{ e.photo }}" alt="Avatar" class="avatar"></td>
+                <td><strong>{{ e.matricule }}</strong></td>
+                <td>{{ e.nom }} {{ e.prenom }}</td>
+                <td><input type="radio" name="statut_{{ e.id_etudiant }}" value="Présent" {% if st == 'Présent' %}checked{% endif %} {% if seance_active.statut == 'Validee' %}disabled{% endif %} style="width:auto;" onchange="majLigne(this)"></td>
+                <td><input type="radio" name="statut_{{ e.id_etudiant }}" value="Absent" {% if st == 'Absent' %}checked{% endif %} {% if seance_active.statut == 'Validee' %}disabled{% endif %} style="width:auto;" onchange="majLigne(this)"></td>
+                <td><input type="radio" name="statut_{{ e.id_etudiant }}" value="Retard" {% if st == 'Retard' %}checked{% endif %} {% if seance_active.statut == 'Validee' %}disabled{% endif %} style="width:auto;" onchange="majLigne(this)"></td>
+                <td>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <input type="number" name="minutes_{{ e.id_etudiant }}" min="0" max="180"
+                           value="{{ min_val }}" class="input-min"
+                           {% if st != 'Retard' or seance_active.statut == 'Validee' %}readonly style="width:72px; background:#f1f5f9;"{% else %}style="width:72px;"{% endif %}
+                           oninput="majCompteurs()">
+                    <span class="badge badge-orange badge-rg4" style="{% if not (st == 'Retard' and min_val > seuil_retard) %}display:none;{% endif %}">
+                      Compté Absent RG4
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px; padding-top:12px; border-top:1px solid #e2e8f0;">
+        <div id="compteurs" style="font-weight:700; color:#111642;">
+          Compteurs : <span id="c-present">0</span> présents · <span id="c-absent">0</span> absents · <span id="c-retard">0</span> retards
+        </div>
+        {% if seance_active.statut != 'Validee' %}
+          <div style="display:flex; gap:10px;">
+            <button type="button" class="btn btn-outline" onclick="toutPresent()">Tout présent</button>
+            <button type="submit" class="btn btn-success">Valider l'appel</button>
+          </div>
+        {% endif %}
+      </div>
+    </form>
+  {% else %}
+    <p style="color:#64748b;">Aucune séance planifiée pour le moment.</p>
+  {% endif %}
+</div>
+
+<script>
+const SEUIL_RG4 = {{ seuil_retard }};
+function majLigne(radio) {
+  const tr = radio.closest("tr");
+  const inputMin = tr.querySelector(".input-min");
+  if (radio.value === "Retard") {
+    inputMin.removeAttribute("readonly");
+    inputMin.style.background = "#fff";
+    if (!inputMin.value || inputMin.value === "0") inputMin.value = "15";
+    inputMin.focus();
+  } else {
+    inputMin.setAttribute("readonly", true);
+    inputMin.style.background = "#f1f5f9";
+    inputMin.value = "0";
+  }
+  majCompteurs();
+}
+function toutPresent() {
+  document.querySelectorAll("tr.ligne-appel").forEach(tr => {
+    const r = tr.querySelector('input[type="radio"][value="Présent"]');
+    if (r && !r.disabled) { r.checked = true; majLigne(r); }
+  });
+}
+function majCompteurs() {
+  let p = 0, a = 0, r = 0;
+  document.querySelectorAll("tr.ligne-appel").forEach(tr => {
+    const checked = tr.querySelector('input[type="radio"]:checked');
+    const minInput = tr.querySelector(".input-min");
+    const badgeRg4 = tr.querySelector(".badge-rg4");
+    const mins = parseInt(minInput.value || "0", 10);
+    if (checked) {
+      if (checked.value === "Présent") p++;
+      else if (checked.value === "Absent") a++;
+      else if (checked.value === "Retard") r++;
+    }
+    if (checked && checked.value === "Retard" && mins > SEUIL_RG4) {
+      badgeRg4.style.display = "inline-block";
+    } else {
+      badgeRg4.style.display = "none";
+    }
+  });
+  document.getElementById("c-present").textContent = p;
+  document.getElementById("c-absent").textContent = a;
+  document.getElementById("c-retard").textContent = r;
+}
+majCompteurs();
+</script>
+{% endblock %}
